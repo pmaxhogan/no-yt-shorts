@@ -116,7 +116,16 @@ for (const [url, blockedAfter] of [
   check(`incognito ${url}`, text && blocked === (blockedAfter && mode === "after"), line);
 }
 
-if (mode === "after") {
+/** Whether the Web Store hands out this item. A draft or an item in review is not served. */
+async function inStore(id) {
+  const query = `response=updatecheck&prodversion=159.0&acceptformat=crx3&x=id%3D${id}%26uc`;
+  const response = await fetch(`https://clients2.google.com/service/update2/crx?${query}`);
+  return /<updatecheck[^>]*codebase=/.test(await response.text());
+}
+
+if (mode === "after" && !(await inStore(extensionId))) {
+  console.log(`::warning::Extension checks SKIPPED: ${extensionId} is not published in the store`);
+} else if (mode === "after") {
   const userData = freshProfile();
   for (const profile of ["Default", "Profile 2"]) {
     const args = [`--profile-directory=${profile}`];

@@ -12,6 +12,9 @@ address tells it apart from any other video.
 
 ## Block Shorts for everyone on a Windows computer
 
+**Not ready yet:** the extension is not published in the Chrome Web Store, so Chrome cannot install
+it. Until then `install.reg` only changes Incognito and Guest windows.
+
 1. Download [`windows/install.reg`](windows/install.reg) (the "Download raw file" button).
 2. Double-click it while signed in to an administrator account, and answer Yes.
 3. Close Chrome completely and open it again. The extension installs itself within a minute.
