@@ -21,6 +21,8 @@ ytd-notification-renderer:has(> a[href^="/shorts/"]),
 ytd-guide-entry-renderer:has(> a[title="Shorts"]),
 ytd-mini-guide-entry-renderer:has(> a[title="Shorts"]),
 yt-tab-shape[tab-title="Shorts"],
+/* Marked by content.ts */
+[data-shorts-filter],
 /* m.youtube.com */
 ytm-reel-shelf-renderer:has(a[href^="/shorts/"]),
 ytm-rich-section-renderer:has(ytm-shorts-lockup-view-model),

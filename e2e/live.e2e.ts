@@ -51,6 +51,7 @@ test("channel: other tabs stay, the Shorts tab goes", async ({ browserWithExtens
 });
 
 test("a normal video plays, without Shorts beside it", async ({ browserWithExtension }) => {
+  test.setTimeout(90_000);
   const page = await browserWithExtension.newPage();
   await page.goto(`${yt}/watch?v=0e3GPea1Tyg`);
   await expect(page.locator("#movie_player")).toBeVisible();
@@ -64,6 +65,15 @@ test("a normal video plays, without Shorts beside it", async ({ browserWithExten
       timeout: 25_000,
     })
     .toBeGreaterThan(1);
+  // YouTube puts a Shorts shelf beside a video only some of the time: reload until it does.
+  for (let i = 0; i < 6 && (await page.locator(shorts).count()) === 0; i++) {
+    await page.reload();
+    await page
+      .locator(shorts)
+      .first()
+      .waitFor({ state: "attached", timeout: 5000 })
+      .catch(() => undefined);
+  }
   await expectShortsHidden(page);
 });
 
@@ -73,12 +83,11 @@ test("a Shorts link goes home", async ({ browserWithExtension }) => {
   await expect(page).toHaveURL(`${yt}/`, { timeout: 20_000 });
 });
 
-test("the Shorts filter on the search page shows no Shorts", async ({ browserWithExtension }) => {
+test("search: the Shorts filter goes, the others stay", async ({ browserWithExtension }) => {
   const page = await browserWithExtension.newPage();
   await page.goto(search);
-  await expectShortsHidden(page);
-  await page.locator("yt-chip-cloud-chip-renderer", { hasText: /^\s*Shorts\s*$/ }).click();
-  await page.waitForTimeout(5000);
-  await page.screenshot({ path: "test-results/live-filter.png" });
-  await expectShortsHidden(page);
+  const filter = (name: RegExp) => page.locator("yt-chip-cloud-chip-renderer", { hasText: name });
+  await expect(filter(/^\s*Videos\s*$/)).toBeVisible({ timeout: 20_000 });
+  await expect(filter(/^\s*Shorts\s*$/)).toBeAttached();
+  await expect(filter(/^\s*Shorts\s*$/)).toBeHidden();
 });

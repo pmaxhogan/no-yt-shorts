@@ -74,7 +74,9 @@ async function withChrome(userData, args, url, use) {
   ]);
   try {
     const page = await until("a page", 30, async () =>
-      (await targets()).find((t) => t.type === "page" && !t.url.startsWith("chrome://new")),
+      (await targets()).find(
+        (t) => t.type === "page" && (args.includes("--guest") || !t.url.startsWith("chrome://new")),
+      ),
     );
     return page ? await use(page) : null;
   } finally {
@@ -86,12 +88,15 @@ async function withChrome(userData, args, url, use) {
 const freshProfile = () => mkdtempSync(join(tmpdir(), "chrome-check-"));
 const pageText = "document.readyState === 'complete' && document.body.innerText";
 
-// Guest: which profile does Chrome open when it is asked for a Guest window?
-const guestPath = await withChrome(freshProfile(), ["--guest"], "chrome://version", (page) =>
-  until("chrome://version", 20, () =>
+// Guest: which profile does Chrome open when it is asked for a Guest window? A Guest window
+// ignores the address on the command line, so open chrome://version in it afterwards.
+const guestPath = await withChrome(freshProfile(), ["--guest"], "about:blank", async () => {
+  const response = await fetch(`${base}/json/new?chrome://version`, { method: "PUT" });
+  const page = await response.json();
+  return until("chrome://version", 20, () =>
     evaluate(page, "document.querySelector('#profile_path')?.textContent"),
-  ),
-);
+  );
+});
 const isGuest = /Guest Profile/.test(guestPath ?? "");
 check("guest window", guestPath && isGuest === (mode === "before"), `profile: ${guestPath}`);
 

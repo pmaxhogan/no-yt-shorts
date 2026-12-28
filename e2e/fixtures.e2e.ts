@@ -13,6 +13,8 @@ const PAGE = `<!doctype html><title>made up</title>
 <ytd-rich-item-renderer id="item-video"><a href="/watch?v=c">v</a></ytd-rich-item-renderer>
 <ytd-rich-item-renderer id="item-short"><ytm-shorts-lockup-view-model><a href="/shorts/d">s</a>
   </ytm-shorts-lockup-view-model></ytd-rich-item-renderer>
+<yt-chip-cloud-chip-renderer id="chip-videos">Videos</yt-chip-cloud-chip-renderer>
+<yt-chip-cloud-chip-renderer id="chip-shorts"> Shorts </yt-chip-cloud-chip-renderer>
 <grid-shelf-view-model id="shelf-video"><a href="/watch?v=e">v</a></grid-shelf-view-model>
 <grid-shelf-view-model id="shelf-short"><ytm-shorts-lockup-view-model>s
   </ytm-shorts-lockup-view-model></grid-shelf-view-model>`;
@@ -29,10 +31,24 @@ async function open(context: BrowserContext, path: string): Promise<Page> {
 
 test("hides Shorts and only Shorts", async ({ browserWithExtension }) => {
   const page = await open(browserWithExtension, "/");
-  for (const id of ["menu-shorts", "tab-shorts", "short", "item-short", "shelf-short"]) {
+  for (const id of [
+    "menu-shorts",
+    "tab-shorts",
+    "short",
+    "item-short",
+    "shelf-short",
+    "chip-shorts",
+  ]) {
     await expect(page.locator(`#${id}`), id).toBeHidden();
   }
-  for (const id of ["menu-home", "tab-videos", "video", "item-video", "shelf-video"]) {
+  for (const id of [
+    "menu-home",
+    "tab-videos",
+    "video",
+    "item-video",
+    "shelf-video",
+    "chip-videos",
+  ]) {
     await expect(page.locator(`#${id}`), id).toBeVisible();
   }
 });

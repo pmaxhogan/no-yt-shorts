@@ -37,6 +37,12 @@ jobs:
         with:
           node-version-file: .node-version
 
+      # The runner image can be a few versions behind.
+      - name: Install the latest stable Chrome
+        run: |
+          curl -sSfo chrome.msi https://dl.google.com/dl/chrome/install/googlechromestandaloneenterprise64.msi
+          msiexec /i "$(cygpath -w chrome.msi)" /qn /norestart
+
       - name: The machine
         run: |
           systeminfo | grep -E "OS Name|Domain"
