@@ -1,0 +1,30 @@
+/* Every rule names a Shorts element, or a card whose own link goes to /shorts/.
+   Never select by position or by a word in a title: that hides normal videos. */
+
+/* The player */
+ytd-shorts,
+/* Shelves and single cards */
+ytm-shorts-lockup-view-model,
+ytm-shorts-lockup-view-model-v2,
+grid-shelf-view-model:has(ytm-shorts-lockup-view-model),
+ytd-reel-shelf-renderer:has(a[href^="/shorts/"]),
+ytd-rich-shelf-renderer[is-shorts],
+ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts]),
+ytd-rich-item-renderer:has(ytm-shorts-lockup-view-model),
+ytd-rich-item-renderer:has(a#thumbnail[href^="/shorts/"]),
+ytd-video-renderer:has(a#thumbnail[href^="/shorts/"]),
+ytd-grid-video-renderer:has(a#thumbnail[href^="/shorts/"]),
+ytd-compact-video-renderer:has(a#thumbnail[href^="/shorts/"]),
+yt-lockup-view-model:has(a[href^="/shorts/"]),
+ytd-notification-renderer:has(> a[href^="/shorts/"]),
+/* Menus and channel tabs */
+ytd-guide-entry-renderer:has(> a[title="Shorts"]),
+ytd-mini-guide-entry-renderer:has(> a[title="Shorts"]),
+yt-tab-shape[tab-title="Shorts"],
+/* m.youtube.com */
+ytm-reel-shelf-renderer:has(a[href^="/shorts/"]),
+ytm-rich-section-renderer:has(ytm-shorts-lockup-view-model),
+ytm-video-with-context-renderer:has(a[href^="/shorts/"]),
+ytm-pivot-bar-item-renderer:has(.pivot-shorts) {
+  display: none !important;
+}

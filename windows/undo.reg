@@ -1,0 +1,12 @@
+Windows Registry Editor Version 5.00
+
+; Removes exactly what install.reg added. Chrome then uninstalls the extension by itself.
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Google\Chrome\ExtensionInstallForcelist]
+"7001"=-
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Google\Chrome\IncognitoModeUrlBlocklist]
+"7001"=-
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Google\Chrome]
+"BrowserGuestModeEnabled"=-

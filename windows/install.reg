@@ -1,0 +1,16 @@
+Windows Registry Editor Version 5.00
+
+; Blocks YouTube Shorts in Google Chrome for every Windows account and every Chrome profile
+; on this computer. undo.reg takes it all back.
+
+; Install the No YT Shorts extension. It cannot be turned off or removed in Chrome.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Google\Chrome\ExtensionInstallForcelist]
+"7001"="EXTENSION_ID;https://clients2.google.com/service/update2/crx"
+
+; Chrome cannot force an extension into Incognito windows, so YouTube does not open there.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Google\Chrome\IncognitoModeUrlBlocklist]
+"7001"="youtube.com"
+
+; Guest windows have no extensions at all, so Guest mode is off.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Google\Chrome]
+"BrowserGuestModeEnabled"=dword:00000000

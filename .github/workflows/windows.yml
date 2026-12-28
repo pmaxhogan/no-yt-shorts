@@ -1,0 +1,71 @@
+name: windows
+
+# Applies windows/install.reg to a clean Windows machine that is in no domain, like a home
+# computer, and checks what real Chrome then does. Runs when the .reg files change, once a
+# week (a new Chrome may change what a policy does), and by hand.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "windows/**"
+      - ".github/workflows/windows.yml"
+  schedule:
+    - cron: "41 13 * * 1"
+  workflow_dispatch:
+    inputs:
+      extension_id:
+        description: Test with this Web Store item instead of the one in install.reg
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  policy:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS_NO_PATHCONV: "1"
+      OTHER_ID: ${{ inputs.extension_id }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: The machine
+        run: |
+          systeminfo | grep -E "OS Name|Domain"
+          reg query "HKLM\SOFTWARE\Google\Update\Clients\{8A69D345-D564-463c-AFF1-A69D9E530F96}" /v pv /reg:32
+          curl -s "https://versionhistory.googleapis.com/v1/chrome/platforms/win64/channels/stable/versions?pageSize=1"
+
+      - name: Before
+        run: node windows/check.mjs before
+
+      # regedit is what a double-click runs.
+      - name: Apply install.reg
+        run: |
+          if [ -n "$OTHER_ID" ]; then
+            sed -i -E "s/\"7001\"=\"[^;]+;/\"7001\"=\"$OTHER_ID;/" windows/install.reg
+          fi
+          regedit /s "$(cygpath -w windows/install.reg)"
+          reg query "HKLM\SOFTWARE\Policies\Google\Chrome" /s
+          sed -nE 's/^"7001"="([a-p]{32});.*/ID=\1/p' windows/install.reg >> "$GITHUB_ENV"
+
+      - name: After
+        run: node windows/check.mjs after "$ID"
+
+      - name: Apply undo.reg
+        run: |
+          regedit /s "$(cygpath -w windows/undo.reg)"
+          if reg query "HKLM\SOFTWARE\Policies\Google\Chrome" /s | grep -E "7001|BrowserGuest"; then
+            echo "::error::undo.reg left something behind"
+            exit 1
+          fi
+
+      - name: After undo
+        run: node windows/check.mjs before
