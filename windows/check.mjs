@@ -35,8 +35,8 @@ async function until(what, seconds, probe) {
 
 const targets = async () => (await fetch(`${base}/json/list`)).json();
 
-/** Runs an expression in a page and returns its value. */
-function evaluate(target, expression) {
+/** Sends one DevTools command to a page and returns its result. */
+function send(target, method, params) {
   return new Promise((resolve, reject) => {
     const socket = new WebSocket(target.webSocketDebuggerUrl);
     const timer = setTimeout(() => {
@@ -44,22 +44,21 @@ function evaluate(target, expression) {
       reject(new Error("no answer from the page"));
     }, 5000);
     socket.onerror = () => reject(new Error("socket failed"));
-    socket.onopen = () =>
-      socket.send(
-        JSON.stringify({
-          id: 1,
-          method: "Runtime.evaluate",
-          params: { expression, awaitPromise: true, returnByValue: true },
-        }),
-      );
+    socket.onopen = () => socket.send(JSON.stringify({ id: 1, method, params }));
     socket.onmessage = (message) => {
       clearTimeout(timer);
       socket.close();
-      const { result } = JSON.parse(message.data);
-      if (result?.exceptionDetails) reject(new Error(result.exceptionDetails.text));
-      else resolve(result?.result?.value);
+      resolve(JSON.parse(message.data).result);
     };
   });
+}
+
+/** Runs an expression in a page and returns its value. */
+async function evaluate(target, expression) {
+  const params = { expression, awaitPromise: true, returnByValue: true };
+  const result = await send(target, "Runtime.evaluate", params);
+  if (result?.exceptionDetails) throw new Error(result.exceptionDetails.text);
+  return result?.result?.value;
 }
 
 /** Starts Chrome, hands the page showing `url` to `use`, and closes Chrome again. */
@@ -89,13 +88,13 @@ const freshProfile = () => mkdtempSync(join(tmpdir(), "chrome-check-"));
 const pageText = "document.readyState === 'complete' && document.body.innerText";
 
 // Guest: which profile does Chrome open when it is asked for a Guest window? A Guest window
-// ignores the address on the command line, so open chrome://version in it afterwards.
-const guestPath = await withChrome(freshProfile(), ["--guest"], "about:blank", async () => {
-  const response = await fetch(`${base}/json/new?chrome://version`, { method: "PUT" });
-  const page = await response.json();
-  return until("chrome://version", 20, () =>
-    evaluate(page, "document.querySelector('#profile_path')?.textContent"),
-  );
+// ignores the address on the command line, so go to chrome://version in it afterwards.
+const guestPath = await withChrome(freshProfile(), ["--guest"], "about:blank", async (page) => {
+  await send(page, "Page.navigate", { url: "chrome://version" });
+  return until("chrome://version", 20, async () => {
+    const now = (await targets()).find((t) => t.id === page.id);
+    return evaluate(now, "document.querySelector('#profile_path')?.textContent");
+  });
 });
 const isGuest = /Guest Profile/.test(guestPath ?? "");
 check("guest window", guestPath && isGuest === (mode === "before"), `profile: ${guestPath}`);
