@@ -14,7 +14,8 @@ export const test = base.extend<{ browserWithExtension: BrowserContext }>({
     const profile = mkdtempSync(join(tmpdir(), "no-yt-shorts-e2e-"));
     const context = await chromium.launchPersistentContext(profile, {
       // The full browser in the new headless mode: extensions load.
-      channel: "chromium",
+      channel: process.env.CHROME_PATH ? undefined : "chromium",
+      executablePath: process.env.CHROME_PATH,
       locale: "en-US",
       viewport: { width: 1500, height: 1100 },
       args: [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`],

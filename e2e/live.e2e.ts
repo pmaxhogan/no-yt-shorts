@@ -72,3 +72,13 @@ test("a Shorts link goes home", async ({ browserWithExtension }) => {
   await page.goto(`${yt}/shorts/Cpu37OcZkDs`).catch(() => undefined);
   await expect(page).toHaveURL(`${yt}/`, { timeout: 20_000 });
 });
+
+test("the Shorts filter on the search page shows no Shorts", async ({ browserWithExtension }) => {
+  const page = await browserWithExtension.newPage();
+  await page.goto(search);
+  await expectShortsHidden(page);
+  await page.locator("yt-chip-cloud-chip-renderer", { hasText: /^\s*Shorts\s*$/ }).click();
+  await page.waitForTimeout(5000);
+  await page.screenshot({ path: "test-results/live-filter.png" });
+  await expectShortsHidden(page);
+});
