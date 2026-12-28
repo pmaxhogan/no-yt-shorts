@@ -111,7 +111,7 @@ for (const [url, blockedAfter] of [
       return evaluate(now, pageText);
     }),
   );
-  const blocked = /BY_ADMINISTRATOR/.test(text ?? "");
+  const blocked = /organization has blocked this page|BY_ADMINISTRATOR/.test(text ?? "");
   const line = String(text).replaceAll(/\s+/g, " ").slice(0, 110);
   check(`incognito ${url}`, text && blocked === (blockedAfter && mode === "after"), line);
 }
@@ -120,12 +120,19 @@ if (mode === "after") {
   const userData = freshProfile();
   for (const profile of ["Default", "Profile 2"]) {
     const args = [`--profile-directory=${profile}`];
-    const info = await withChrome(userData, args, "chrome://extensions", (page) =>
-      until("the extension", 60, async () => {
-        const list = await evaluate(page, "chrome.developerPrivate.getExtensionsInfo()");
-        return list?.find((e) => e.id === extensionId && e.state === "ENABLED");
-      }),
-    );
+    // Chrome does not open chrome://extensions from the command line, so go there afterwards.
+    const info = await withChrome(userData, args, "about:blank", async (page) => {
+      await send(page, "Page.navigate", { url: "chrome://extensions" });
+      return until("the extension", 60, async () => {
+        const now = (await targets()).find((t) => t.id === page.id);
+        const list = await evaluate(now, "chrome.developerPrivate.getExtensionsInfo()");
+        return (
+          list?.find((e) => e.id === extensionId && e.state === "ENABLED") || {
+            error: `installed: ${list?.map((e) => `${e.name} ${e.state}`)}`,
+          }
+        );
+      });
+    });
     check(
       `extension in ${profile}`,
       info && info.userMayModify === false && info.controlledInfo,
